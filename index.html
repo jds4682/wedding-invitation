@@ -743,7 +743,7 @@ html.rsvp-lock,html.rsvp-lock body{overflow:hidden}
   </div>
 
   <div class="map-box">
-    <iframe id="mapFrame" src="embed/googlemap/37.518826,127.006909,16" title="마레보 인 웨이브 위치 지도" loading="lazy"></iframe>
+    <iframe id="mapFrame" src="embed/googlemap/37.518826,127.006909,16" title="마레보 인 웨이브 위치 지도"></iframe>
   </div>
 
   <div class="gut">
@@ -1313,6 +1313,13 @@ html.rsvp-lock,html.rsvp-lock body{overflow:hidden}
       if (swapped) return;
       swapped = true;
       f.src = 'https://www.openstreetmap.org/export/embed.html?bbox=126.9989%2C37.5158%2C127.0149%2C37.5219&layer=mapnik&marker=37.518826%2C127.006909';
+    }
+    /* GitHub Pages·Vercel·Netlify·Cloudflare Pages 같은 정적 호스팅에는 앱 전용 지도 경로
+       (embed/googlemap)가 없어 404가 뜬다. 스크롤·타이머와 상관없이 로드 즉시 웹 지도로
+       바꿔 두고, 아래 404 확인 로직은 건너뛴다. */
+    if (/(github\.io|vercel\.app|netlify\.app|pages\.dev)$/i.test(window.location.hostname || '')) {
+      useWebMap();
+      return;
     }
     function check(){
       if (swapped) return true;
