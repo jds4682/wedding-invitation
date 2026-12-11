@@ -1307,27 +1307,32 @@ html.rsvp-lock,html.rsvp-lock body{overflow:hidden}
   function initMap(){
     var f = document.getElementById('mapFrame');
     if (!f) return;
+    var MAP_SRC = f.getAttribute('src');
     var swapped = false;
     function useWebMap(){
       if (swapped) return;
       swapped = true;
       f.src = 'https://www.openstreetmap.org/export/embed.html?bbox=126.9989%2C37.5158%2C127.0149%2C37.5219&layer=mapnik&marker=37.518826%2C127.006909';
     }
-    f.addEventListener('load', function(){
+    function check(){
+      if (swapped) return true;
       try {
         var d = f.contentDocument;
-        if (d && /File not found|\b404\b/.test((d.body && d.body.innerText) || '')) useWebMap();
-      } catch (e) { /* 다른 출처 = 앱이 지도를 그린 경우 */ }
-    });
-    setTimeout(function(){
-      try {
-        var d = f.contentDocument;
-        if (d && /File not found|\b404\b/.test((d.body && d.body.innerText) || '')) useWebMap();
-      } catch (e) {}
-    }, 2500);
+        if (d && /File not found|\b404\b/.test((d.body && d.body.innerText) || '')) { useWebMap(); return true; }
+      } catch (e) { /* 다른 출처 = 앱이 지도를 그린 경우 */ return true; }
+      return false;
+    }
+    f.addEventListener('load', check);
+    [0, 300, 900, 2000, 4000, 6000].forEach(function(t){ setTimeout(check, t); });
+    /* 정적 호스팅에서는 앱 전용 지도 경로가 없어 404가 온다 → 웹 지도로 교체.
+       Pickle 앱 안에서는 이 요청이 네트워크 차단으로 실패하므로 그대로 둔다. */
+    try {
+      fetch(MAP_SRC, { method: 'GET', cache: 'no-store' }).then(function(r){ if (r && (r.status === 404 || r.status === 403)) useWebMap(); }).catch(function(){});
+    } catch (e) {}
   }
 
-  function initExtras(){ initYt(); initMap(); }
+  var extrasDone = false;
+  function initExtras(){ if (extrasDone) return; extrasDone = true; initYt(); initMap(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExtras);
   else initExtras();
 
