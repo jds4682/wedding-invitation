@@ -743,7 +743,7 @@ html.rsvp-lock,html.rsvp-lock body{overflow:hidden}
   </div>
 
   <div class="map-box">
-    <iframe src="embed/googlemap/37.518826,127.006909,16" title="마레보 인 웨이브 위치 지도" loading="lazy"></iframe>
+    <iframe id="mapFrame" src="embed/googlemap/37.518826,127.006909,16" title="마레보 인 웨이브 위치 지도" loading="lazy"></iframe>
   </div>
 
   <div class="gut">
@@ -1273,26 +1273,63 @@ html.rsvp-lock,html.rsvp-lock body{overflow:hidden}
   });
   function closeLb(){ lb.classList.remove('open'); }
 
-  var ytBtn = document.getElementById('invSceneBtn');
-  var ytModal = document.getElementById('ytModal');
-  var ytClose = document.getElementById('ytClose');
-  var ytFrame = document.getElementById('ytFrame');
   var YT_EMBED = 'https://www.youtube.com/embed/JepWp06hZVU?start=935&end=945&autoplay=1&rel=0';
-  function closeYt(){
-    if (!ytModal) return;
-    ytModal.classList.remove('open');
-    ytModal.setAttribute('aria-hidden', 'true');
-    if (ytFrame) ytFrame.src = '';
-  }
-  if (ytBtn && ytModal && ytFrame){
-    ytBtn.addEventListener('click', function(){
+  /* 팝업 마크업이 스크립트보다 뒤에 있으므로 DOM 준비 후에 연결한다 */
+  function initYt(){
+    var ytBtn = document.getElementById('invSceneBtn');
+    var ytModal = document.getElementById('ytModal');
+    var ytClose = document.getElementById('ytClose');
+    var ytFrame = document.getElementById('ytFrame');
+    if (!(ytBtn && ytModal && ytFrame)) return;
+    ytBtn.addEventListener('click', function(ev){
+      if (ev) ev.preventDefault();
       ytFrame.src = YT_EMBED;
       ytModal.classList.add('open');
       ytModal.setAttribute('aria-hidden', 'false');
     });
     if (ytClose) ytClose.addEventListener('click', closeYt);
     ytModal.addEventListener('click', function(ev){ if (ev.target === ytModal) closeYt(); });
+    document.addEventListener('keydown', function(ev){
+      if (ev.key === 'Escape' && ytModal.classList.contains('open')) closeYt();
+    });
   }
+  function closeYt(){
+    var ytModal = document.getElementById('ytModal');
+    var ytFrame = document.getElementById('ytFrame');
+    if (!ytModal) return;
+    ytModal.classList.remove('open');
+    ytModal.setAttribute('aria-hidden', 'true');
+    if (ytFrame) ytFrame.src = '';
+  }
+
+  /* 지도: Pickle 앱 안에서는 앱이 그리는 지도(embed/googlemap)를 쓰고,
+     실제 웹 주소로 열렸을 때는 OpenStreetMap 지도로 바꿔 404 상자가 보이지 않게 한다. */
+  function initMap(){
+    var f = document.getElementById('mapFrame');
+    if (!f) return;
+    var swapped = false;
+    function useWebMap(){
+      if (swapped) return;
+      swapped = true;
+      f.src = 'https://www.openstreetmap.org/export/embed.html?bbox=126.9989%2C37.5158%2C127.0149%2C37.5219&layer=mapnik&marker=37.518826%2C127.006909';
+    }
+    f.addEventListener('load', function(){
+      try {
+        var d = f.contentDocument;
+        if (d && /File not found|\b404\b/.test((d.body && d.body.innerText) || '')) useWebMap();
+      } catch (e) { /* 다른 출처 = 앱이 지도를 그린 경우 */ }
+    });
+    setTimeout(function(){
+      try {
+        var d = f.contentDocument;
+        if (d && /File not found|\b404\b/.test((d.body && d.body.innerText) || '')) useWebMap();
+      } catch (e) {}
+    }, 2500);
+  }
+
+  function initExtras(){ initYt(); initMap(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExtras);
+  else initExtras();
 
   lbClose.addEventListener('click', closeLb);
   lb.addEventListener('click', function(ev){ if (ev.target === lb) closeLb(); });
